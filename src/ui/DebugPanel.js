@@ -60,7 +60,7 @@ export class DebugPanel {
     body.append(btn('Stumm an/aus (M)', () => game.audio.toggleMute()));
 
     body.append(head('Posen-Test (Umhang/Kleidung prüfen)'));
-    for (const c of ['koenig', 'sepp', 'held', 'wut', 'sweet']) body.append(btn(c, () => { game.menus.hide(); game.poseTest(c); }));
+    for (const c of ['koenig', 'sepp', 'held', 'wut', 'sweet', 'wuerschtel']) body.append(btn(c, () => { game.menus.hide(); game.poseTest(c); }));
     body.append(btn('Pause', () => { if (game.poseTester) game.poseTester.paused = !game.poseTester.paused; }),
       btn('Kamera stopp', () => { POSE_TEST.orbitSpeed = POSE_TEST.orbitSpeed ? 0 : 0.45; }),
       btn('Beenden', () => game.poseTester?.stop()));

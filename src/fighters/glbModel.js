@@ -6,6 +6,7 @@ import seppUrl from '../assets/sepp.glb?url';
 import heldUrl from '../assets/held.glb?url';
 import wutUrl from '../assets/wut.glb?url';
 import sweetUrl from '../assets/sweet.glb?url';
+import wuerschtelUrl from '../assets/wuerschtel.glb?url';
 import { buildGlbCape } from './glbCape.js';
 
 /**
@@ -89,6 +90,16 @@ const MODELS = {
   sweet: {
     url: sweetUrl,
     height: 1.86,
+    turn: 'auto',
+    headTurn: 0,
+    straighten: true,
+    exact: true,     // Gelenke aus Blender unverändert (kein Neuschätzen)
+    symmetric: true,
+  },
+  // Würschtel: dicker Mann mit Kappe und heller Jacke
+  wuerschtel: {
+    url: wuerschtelUrl,
+    height: 1.75,
     turn: 'auto',
     headTurn: 0,
     straighten: true,
