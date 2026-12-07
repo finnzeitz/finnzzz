@@ -130,6 +130,24 @@ export const CHARACTERS = [
     finisher: { type: 'launcher', name: 'SÜSSER ABGANG' },
     winQuote: 'Das war doch süß, oder?',
   },
+  {
+    id: 'wuerschtel',
+    name: 'WÜRSCHTEL',
+    style: 'zäh',
+    colors: {
+      skin: 0xe8b898, hair: 0x2a1c14, eyes: 0x4a5a3a,
+      shorts: 0x14141c, trim: 0xe8f0ec, gloves: 0xf0f0f0,
+      boots: 0xf0f0f0, socks: 0xf0f0f0, tape: 0xe8e2d4, ink: 0x1c2430,
+    },
+    passive: 'Gemütlicher Brocken mit Kappe: hält viel aus, ist aber kein Sprinter.',
+    hairStyle: 'short',
+    beard: 'none',
+    build: { height: 0.9, width: 1.15, muscle: 0.9, belly: 1 },
+    stats: { maxHealth: 115, power: 1.0, speed: 0.95, stamina: 105, defense: 1.05 },
+    special: { type: 'belly', name: 'WURSTWUCHT', damage: 22, color: 0xff8a4a, face: 'angry' },
+    finisher: { type: 'launcher', name: 'KAPPEN-KNALLER' },
+    winQuote: 'Wurst gewonnen!',
+  },
 ];
 
 export const getCharacter = (id) => CHARACTERS.find((c) => c.id === id) ?? CHARACTERS[0];
