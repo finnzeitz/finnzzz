@@ -12,6 +12,7 @@ export const MUSIC = {
   menu: { bpm: 84, root: 45 },    // A2 (MIDI)
   fight: { bpm: 126, root: 45 },
   volume: 0.55,
+  sampleGain: 0.7,   // Lautstärke der Kampfmusik-Aufnahme (kampfmusik.mp3)
 };
 
 const mtof = (m) => 440 * Math.pow(2, (m - 69) / 12);
@@ -36,6 +37,7 @@ export class Music {
     this.duckGain = ctx.createGain();
     this.duckGain.connect(this.out);
     this.track = null;
+    this.samples = {};
     this.intensity = 0;
     this.step = 0;
     this.nextT = 0;
@@ -46,9 +48,23 @@ export class Music {
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   }
 
+  /** Aufnahme statt Synth für einen Track (z.B. 'fight'); läuft sie schon, wird sofort umgeschaltet */
+  setSample(name, buf) {
+    this.samples[name] = buf;
+    if (this.track === name) { this.track = null; this.play(name); }
+  }
+
+  _stopSample() {
+    if (!this.sampleSrc) return;
+    const src = this.sampleSrc;
+    this.sampleSrc = null;
+    try { src.stop(this.ctx.currentTime + 0.3); } catch { /* schon gestoppt */ }
+  }
+
   play(name) {
     if (name === this.track) return;
     this.track = name;
+    this._stopSample();
     // weich überblenden
     const t = this.ctx.currentTime;
     this.duckGain.gain.cancelScheduledValues(t);
@@ -63,6 +79,17 @@ export class Music {
       this.duckGain.gain.cancelScheduledValues(t0);
       this.duckGain.gain.setValueAtTime(0, t0);
       this.duckGain.gain.linearRampToValueAtTime(this._duck ?? 1, t0 + 0.6);
+      const buf = this.samples[name];
+      if (buf) {   // Aufnahme als Loop
+        const src = this.ctx.createBufferSource();
+        src.buffer = buf; src.loop = true;
+        const g = this.ctx.createGain();
+        g.gain.value = MUSIC.sampleGain;
+        src.connect(g).connect(this.duckGain);
+        src.start(t0);
+        this.sampleSrc = src;
+        return;
+      }
       this.step = 0;
       this.nextT = t0;
       this.timer = setInterval(() => this._schedule(), 30);

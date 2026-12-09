@@ -25,6 +25,11 @@ export const SOUNDS = {
   /** Kopftreffer: heller, knallender Klatsch. o.heavy, o.combo (1, 2, 3 …) machen ihn härter */
   hitHead(v, o = {}) {
     const k = Math.min(1.6, 1 + ((o.combo ?? 1) - 1) * 0.15) * (o.heavy ? 1.25 : 1);
+    const pb = o.heavy ? v.am.punchHeavyBuf : v.am.punchBuf;
+    if (pb) {   // Aufnahme (schlag-normal.mp3 / schlag-hart.mp3), Synth bleibt als Ersatz
+      v.sample(pb, { vol: Math.min(1, 0.7 * k), rate: v.p, wet: 0.12 });
+      return;
+    }
     v.noise({ dur: 0.02, vol: 0.32 * k, freq: 3800, type: 'highpass', wet: 0.08 });                    // Klick
     v.noise({ dur: o.heavy ? 0.11 : 0.07, vol: 0.55 * k, freq: 1700, type: 'bandpass', q: 1.2, wet: 0.14 }); // Leder auf Haut
     v.tone({ f0: o.heavy ? 140 : 180, f1: 50, dur: o.heavy ? 0.2 : 0.11, vol: 0.55 * k, drive: o.heavy, wet: 0.12 });
@@ -33,6 +38,11 @@ export const SOUNDS = {
   /** Körpertreffer: dumpfer, tiefer Aufprall */
   hitBody(v, o = {}) {
     const k = Math.min(1.6, 1 + ((o.combo ?? 1) - 1) * 0.15) * (o.heavy ? 1.2 : 1);
+    const pb = o.heavy ? v.am.punchHeavyBuf : v.am.punchBuf;
+    if (pb) {   // Aufnahme (schlag-normal.mp3 / schlag-hart.mp3), Synth bleibt als Ersatz
+      v.sample(pb, { vol: Math.min(1, 0.7 * k), rate: v.p, wet: 0.12 });
+      return;
+    }
     v.noise({ dur: 0.025, vol: 0.2 * k, freq: 2200, type: 'highpass', wet: 0.06 });
     v.noise({ dur: 0.14, vol: 0.6 * k, freq: 700, type: 'lowpass', q: 0.9, wet: 0.16 });
     v.tone({ f0: 105, f1: 34, dur: 0.28, vol: 0.85 * k, drive: true, wet: 0.16 });
@@ -93,8 +103,20 @@ export const SOUNDS = {
     SOUNDS.hitHead(v, { heavy: true, combo: 3 });
     v.tone({ f0: 95, f1: 28, dur: 0.7, vol: 0.95, drive: true, wet: 0.7 });
     v.noise({ dur: 0.9, vol: 0.4, freq: 1800, type: 'lowpass', sweepTo: 120, wet: 0.8 });
+    if (v.am.fallBuf) {   // schwerer Körperfall (koerperfall.mp3) statt Synth-Aufprall
+      v.sample(v.am.fallBuf, { vol: 0.9, delay: 0.3, wet: 0.3 });
+      return;
+    }
     v.noise({ dur: 0.45, vol: 0.45, freq: 420, type: 'lowpass', delay: 0.35, wet: 0.4 });          // Aufprall auf dem Ring
     v.noise({ dur: 0.25, vol: 0.18, freq: 2500, type: 'bandpass', q: 3, delay: 0.38, wet: 0.3 });   // Ringboden scheppert
+  },
+  /** Wuchtiger Krach (crash.mp3) obendrauf bei großen Finisher-Einschlägen; ohne Aufnahme still */
+  crash(v) {
+    if (v.am.crashBuf) v.sample(v.am.crashBuf, { vol: 0.75, wet: 0.2 });
+  },
+  /** Fieses Siegerlachen (lachen.mp3), wenn der Gegner gewinnt; ohne Aufnahme still */
+  laugh(v) {
+    if (v.am.laughBuf) v.sample(v.am.laughBuf, { vol: 0.8, wet: 0.25 });
   },
   /** Ringrichter zählt: Hand schlägt auf die Matte + kurzer Ton (o.n = Zahl, wird höher) */
   count(v, o = {}) {
@@ -105,6 +127,11 @@ export const SOUNDS = {
   },
   /** Ringglocke: metallische Obertöne, langer Ausklang (o.times) */
   bell(v, o = {}) {
+    const buf = v.am.bellBuf;
+    if (buf) {   // echte Aufnahme (src/assets/audio/glocke.mp3), bei times > 1 mehrfach
+      for (let i = 0; i < (o.times ?? 1); i++) v.sample(buf, { delay: i * 0.6, vol: 0.85 });
+      return;
+    }
     const f = 760;
     for (let i = 0; i < (o.times ?? 1); i++) {
       const t = i * 0.34;
@@ -172,4 +199,4 @@ export const SOUNDS = {
 };
 
 /** Sounds, deren Tonhöhe nicht zufällig schwanken soll (Melodien, Glocke) */
-export const FIXED_PITCH = new Set(['royal', 'win', 'lose', 'confirm', 'bell', 'count', 'alarm']);
+export const FIXED_PITCH = new Set(['royal', 'win', 'lose', 'confirm', 'bell', 'count', 'alarm', 'laugh', 'crash']);

@@ -342,6 +342,7 @@ export class Finisher {
       if (this._once('hit', 0.6)) {
         this.g.hud.banner(this.name, w.def.name, 1.6);
         this.g.audio.play('specialHit');
+        this.g.audio.play('crash');   // Autounfall-Krach beim Einschlag
         this._impact(0.25, 0.6, w.def.special?.color ?? 0xffffff, 34);
         this.g.pixel.doFlash(0.5);
         this._launch(6.5, 3, 6);

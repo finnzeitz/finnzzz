@@ -2,6 +2,15 @@ import { SOUNDS, FIXED_PITCH } from './sounds.js';
 import { Music } from './Music.js';
 
 const CHEER_URL = new URL('../assets/audio/jubel.mp3', import.meta.url).href;
+const BELL_URL = new URL('../assets/audio/glocke.mp3', import.meta.url).href;
+const FIGHT_MUSIC_URL = new URL('../assets/audio/kampfmusik.mp3', import.meta.url).href;
+const PUNCH_URL = new URL('../assets/audio/schlag-normal.mp3', import.meta.url).href;
+const PUNCH_HEAVY_URL = new URL('../assets/audio/schlag-hart.mp3', import.meta.url).href;
+const TENSION_URL = new URL('../assets/audio/spannung.mp3', import.meta.url).href;
+const FALL_URL = new URL('../assets/audio/koerperfall.mp3', import.meta.url).href;
+const LAUGH_URL = new URL('../assets/audio/lachen.mp3', import.meta.url).href;
+const CRASH_URL = new URL('../assets/audio/crash.mp3', import.meta.url).href;
+const STADIUM_URL = new URL('../assets/audio/stadion.mp3', import.meta.url).href;
 
 /**
  * Zentrales Audio-System (Web Audio API, alles live erzeugt, keine Dateien).
@@ -126,6 +135,21 @@ class Voice {
     return true;
   }
 
+  /** Aufnahme einmal abspielen (z.B. Glocke), delay in Sekunden */
+  sample(buf, { vol = 0.8, delay = 0, wet = 0.2, rate = 1 } = {}) {
+    const ctx = this.ctx, t = ctx.currentTime + delay;
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    src.playbackRate.value = rate;
+    const g = ctx.createGain();
+    g.gain.value = vol;
+    src.connect(g);
+    this._route(g, { wet });
+    src.start(t);
+    this.sources.push(src);
+    this.end = Math.max(this.end, t + buf.duration / rate);
+  }
+
   /** abwürgen (Stimmen-Limit): sehr kurz ausblenden, dann Quellen stoppen */
   stop() {
     const t = this.ctx.currentTime;
@@ -189,10 +213,11 @@ export class AudioManager {
       for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
       this._applyVolumes();
       if (AUDIO_SETTINGS.crowdAmbience) this._startCrowd();
-      this._loadCheer();
       this.music = new Music(ctx, this.bus.music);
       if (this._wantMusic) this.music.play(this._wantMusic);
       this.music.setIntensity(this._musicIntensity);
+      this._loadCheer();
+      this._loadFiles();
     }
     if (this.ctx.state === 'suspended') this.ctx.resume();
   }
@@ -203,6 +228,37 @@ export class AudioManager {
       const data = await (await fetch(CHEER_URL)).arrayBuffer();
       this.cheerBuf = await this.ctx.decodeAudioData(data);
     } catch (e) { console.warn('Jubel-Sound konnte nicht geladen werden, nutze Synth-Jubel', e); }
+  }
+
+  async _decode(url) {
+    const data = await (await fetch(url)).arrayBuffer();
+    return this.ctx.decodeAudioData(data);
+  }
+
+  /** Glocke, Kampfmusik, Stadion-Publikum und Schlaggeräusche laden; fehlt eine, bleibt der Synth-Klang */
+  async _loadFiles() {
+    const [bell, fight, stadium, punch, punchHeavy, tension, fall, laugh, crash] = await Promise.allSettled([BELL_URL, FIGHT_MUSIC_URL, STADIUM_URL, PUNCH_URL, PUNCH_HEAVY_URL, TENSION_URL, FALL_URL, LAUGH_URL, CRASH_URL].map((u) => this._decode(u)));
+    if (punch.status === 'fulfilled') this.punchBuf = punch.value; else console.warn('Schlag-Sound nicht geladen, nutze Synth', punch.reason);
+    if (punchHeavy.status === 'fulfilled') this.punchHeavyBuf = punchHeavy.value; else console.warn('Harter Schlag nicht geladen, nutze Synth', punchHeavy.reason);
+    if (bell.status === 'fulfilled') this.bellBuf = bell.value; else console.warn('Glocke nicht geladen, nutze Synth', bell.reason);
+    if (fight.status === 'fulfilled') this.music?.setSample('fight', fight.value); else console.warn('Kampfmusik nicht geladen, nutze Synth', fight.reason);
+    if (tension.status === 'fulfilled') this.music?.setSample('tension', tension.value); else console.warn('Spannungsmusik nicht geladen, letzte Runde nutzt die Kampfmusik', tension.reason);
+    if (fall.status === 'fulfilled') this.fallBuf = fall.value; else console.warn('Körperfall nicht geladen, nutze Synth', fall.reason);
+    if (laugh.status === 'fulfilled') this.laughBuf = laugh.value; else console.warn('Lachen nicht geladen', laugh.reason);
+    if (crash.status === 'fulfilled') this.crashBuf = crash.value; else console.warn('Crash-Sound nicht geladen', crash.reason);
+    if (stadium.status === 'fulfilled') this._startStadium(stadium.value); else console.warn('Stadion-Sound nicht geladen', stadium.reason);
+  }
+
+  /** Stadion-Publikum als leiser Dauer-Loop auf dem Publikums-Regler; wird mit der Aufregung lauter */
+  _startStadium(buf) {
+    const ctx = this.ctx;
+    const src = ctx.createBufferSource();
+    src.buffer = buf; src.loop = true;
+    this.stadiumGain = ctx.createGain();
+    this.stadiumGain.gain.value = 0;
+    src.connect(this.stadiumGain).connect(this.bus.crowd);
+    src.start();
+    this.setCrowdExcitement(this.crowdLevel, true);
   }
 
   _impulse(seconds, decay) {
@@ -268,14 +324,17 @@ export class AudioManager {
     v = Math.max(0, Math.min(1, v));
     if (!force && Math.abs(v - this.crowdLevel) < 0.02) return;
     this.crowdLevel = v;
-    if (!this.ctx || !this.crowdGain) return;
+    if (!this.ctx) return;
     const t = this.ctx.currentTime;
+    this.stadiumGain?.gain.setTargetAtTime(0.06 + v * 0.5, t, 0.4);
+    if (!this.crowdGain) return;
     this.crowdGain.gain.setTargetAtTime(0.04 + v * 0.16, t, 0.25);
     this.crowdFilter.frequency.setTargetAtTime(500 + v * 700, t, 0.25);
   }
 
   // ------------------------------------------------------------------ Musik
   playMusic(name) {
+    if (name === 'tension' && !this.music?.samples.tension) name = 'fight';   // noch nicht geladen / fehlt: Kampfmusik
     this._wantMusic = name;
     this.music?.play(name);
   }
