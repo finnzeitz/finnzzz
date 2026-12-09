@@ -1,6 +1,8 @@
 import { SOUNDS, FIXED_PITCH } from './sounds.js';
 import { Music } from './Music.js';
 
+const CHEER_URL = new URL('../assets/audio/jubel.mp3', import.meta.url).href;
+
 /**
  * Zentrales Audio-System (Web Audio API, alles live erzeugt, keine Dateien).
  *
@@ -98,6 +100,32 @@ class Voice {
     this.sources.push(src);
   }
 
+  /** Jubel-Aufnahme abspielen (Länge/Lautstärke nach amount 0..1). false = keine Aufnahme da. */
+  cheerSample(a) {
+    const buf = this.am.cheerBuf;
+    if (!buf) return false;
+    const ctx = this.ctx, t = ctx.currentTime;
+    // läuft schon ein Jubel, kommt ein kleiner nicht obendrauf (true = Aufruf erledigt)
+    if (t < (this.am._cheerUntil ?? 0) && a < 0.9) { this.end = t; return true; }
+    const dur = Math.min(buf.duration - 0.5, 1.5 + a * 4.5);
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    const g = ctx.createGain();
+    const vol = 0.35 + a * 0.65, fade = Math.min(0.8, dur * 0.3);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(vol, t + 0.25);
+    g.gain.setValueAtTime(vol, t + dur - fade);
+    g.gain.linearRampToValueAtTime(0.0001, t + dur);
+    src.connect(g);
+    this._route(g, { wet: 0.15, bus: 'crowd' });
+    src.start(t, Math.random() * Math.max(0, buf.duration - dur));
+    src.stop(t + dur + 0.05);
+    this.sources.push(src);
+    this.end = t + dur;
+    this.am._cheerUntil = t + dur;
+    return true;
+  }
+
   /** abwürgen (Stimmen-Limit): sehr kurz ausblenden, dann Quellen stoppen */
   stop() {
     const t = this.ctx.currentTime;
@@ -161,11 +189,20 @@ export class AudioManager {
       for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
       this._applyVolumes();
       if (AUDIO_SETTINGS.crowdAmbience) this._startCrowd();
+      this._loadCheer();
       this.music = new Music(ctx, this.bus.music);
       if (this._wantMusic) this.music.play(this._wantMusic);
       this.music.setIntensity(this._musicIntensity);
     }
     if (this.ctx.state === 'suspended') this.ctx.resume();
+  }
+
+  /** Jubel-Aufnahme (src/assets/audio/jubel.mp3) laden; bis sie da ist (oder falls es klemmt), jubelt der Synth */
+  async _loadCheer() {
+    try {
+      const data = await (await fetch(CHEER_URL)).arrayBuffer();
+      this.cheerBuf = await this.ctx.decodeAudioData(data);
+    } catch (e) { console.warn('Jubel-Sound konnte nicht geladen werden, nutze Synth-Jubel', e); }
   }
 
   _impulse(seconds, decay) {
