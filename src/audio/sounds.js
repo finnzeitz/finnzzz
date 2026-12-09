@@ -25,6 +25,11 @@ export const SOUNDS = {
   /** Kopftreffer: heller, knallender Klatsch. o.heavy, o.combo (1, 2, 3 …) machen ihn härter */
   hitHead(v, o = {}) {
     const k = Math.min(1.6, 1 + ((o.combo ?? 1) - 1) * 0.15) * (o.heavy ? 1.25 : 1);
+    const pb = o.heavy ? v.am.punchHeavyBuf : v.am.punchBuf;
+    if (pb) {   // Aufnahme (schlag-normal.mp3 / schlag-hart.mp3), Synth bleibt als Ersatz
+      v.sample(pb, { vol: Math.min(1, 0.7 * k), rate: v.p, wet: 0.12 });
+      return;
+    }
     v.noise({ dur: 0.02, vol: 0.32 * k, freq: 3800, type: 'highpass', wet: 0.08 });                    // Klick
     v.noise({ dur: o.heavy ? 0.11 : 0.07, vol: 0.55 * k, freq: 1700, type: 'bandpass', q: 1.2, wet: 0.14 }); // Leder auf Haut
     v.tone({ f0: o.heavy ? 140 : 180, f1: 50, dur: o.heavy ? 0.2 : 0.11, vol: 0.55 * k, drive: o.heavy, wet: 0.12 });
@@ -33,6 +38,11 @@ export const SOUNDS = {
   /** Körpertreffer: dumpfer, tiefer Aufprall */
   hitBody(v, o = {}) {
     const k = Math.min(1.6, 1 + ((o.combo ?? 1) - 1) * 0.15) * (o.heavy ? 1.2 : 1);
+    const pb = o.heavy ? v.am.punchHeavyBuf : v.am.punchBuf;
+    if (pb) {   // Aufnahme (schlag-normal.mp3 / schlag-hart.mp3), Synth bleibt als Ersatz
+      v.sample(pb, { vol: Math.min(1, 0.7 * k), rate: v.p, wet: 0.12 });
+      return;
+    }
     v.noise({ dur: 0.025, vol: 0.2 * k, freq: 2200, type: 'highpass', wet: 0.06 });
     v.noise({ dur: 0.14, vol: 0.6 * k, freq: 700, type: 'lowpass', q: 0.9, wet: 0.16 });
     v.tone({ f0: 105, f1: 34, dur: 0.28, vol: 0.85 * k, drive: true, wet: 0.16 });

@@ -4,6 +4,8 @@ import { Music } from './Music.js';
 const CHEER_URL = new URL('../assets/audio/jubel.mp3', import.meta.url).href;
 const BELL_URL = new URL('../assets/audio/glocke.mp3', import.meta.url).href;
 const FIGHT_MUSIC_URL = new URL('../assets/audio/kampfmusik.mp3', import.meta.url).href;
+const PUNCH_URL = new URL('../assets/audio/schlag-normal.mp3', import.meta.url).href;
+const PUNCH_HEAVY_URL = new URL('../assets/audio/schlag-hart.mp3', import.meta.url).href;
 const STADIUM_URL = new URL('../assets/audio/stadion.mp3', import.meta.url).href;
 
 /**
@@ -130,17 +132,18 @@ class Voice {
   }
 
   /** Aufnahme einmal abspielen (z.B. Glocke), delay in Sekunden */
-  sample(buf, { vol = 0.8, delay = 0, wet = 0.2 } = {}) {
+  sample(buf, { vol = 0.8, delay = 0, wet = 0.2, rate = 1 } = {}) {
     const ctx = this.ctx, t = ctx.currentTime + delay;
     const src = ctx.createBufferSource();
     src.buffer = buf;
+    src.playbackRate.value = rate;
     const g = ctx.createGain();
     g.gain.value = vol;
     src.connect(g);
     this._route(g, { wet });
     src.start(t);
     this.sources.push(src);
-    this.end = Math.max(this.end, t + buf.duration);
+    this.end = Math.max(this.end, t + buf.duration / rate);
   }
 
   /** abwürgen (Stimmen-Limit): sehr kurz ausblenden, dann Quellen stoppen */
@@ -228,9 +231,11 @@ export class AudioManager {
     return this.ctx.decodeAudioData(data);
   }
 
-  /** Glocke, Kampfmusik und Stadion-Publikum laden; fehlt eine, bleibt der Synth-Klang */
+  /** Glocke, Kampfmusik, Stadion-Publikum und Schlaggeräusche laden; fehlt eine, bleibt der Synth-Klang */
   async _loadFiles() {
-    const [bell, fight, stadium] = await Promise.allSettled([BELL_URL, FIGHT_MUSIC_URL, STADIUM_URL].map((u) => this._decode(u)));
+    const [bell, fight, stadium, punch, punchHeavy] = await Promise.allSettled([BELL_URL, FIGHT_MUSIC_URL, STADIUM_URL, PUNCH_URL, PUNCH_HEAVY_URL].map((u) => this._decode(u)));
+    if (punch.status === 'fulfilled') this.punchBuf = punch.value; else console.warn('Schlag-Sound nicht geladen, nutze Synth', punch.reason);
+    if (punchHeavy.status === 'fulfilled') this.punchHeavyBuf = punchHeavy.value; else console.warn('Harter Schlag nicht geladen, nutze Synth', punchHeavy.reason);
     if (bell.status === 'fulfilled') this.bellBuf = bell.value; else console.warn('Glocke nicht geladen, nutze Synth', bell.reason);
     if (fight.status === 'fulfilled') this.music?.setSample('fight', fight.value); else console.warn('Kampfmusik nicht geladen, nutze Synth', fight.reason);
     if (stadium.status === 'fulfilled') this._startStadium(stadium.value); else console.warn('Stadion-Sound nicht geladen', stadium.reason);
