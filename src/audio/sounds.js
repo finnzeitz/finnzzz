@@ -110,6 +110,10 @@ export const SOUNDS = {
     v.noise({ dur: 0.45, vol: 0.45, freq: 420, type: 'lowpass', delay: 0.35, wet: 0.4 });          // Aufprall auf dem Ring
     v.noise({ dur: 0.25, vol: 0.18, freq: 2500, type: 'bandpass', q: 3, delay: 0.38, wet: 0.3 });   // Ringboden scheppert
   },
+  /** Fieses Siegerlachen (lachen.mp3), wenn der Gegner gewinnt; ohne Aufnahme still */
+  laugh(v) {
+    if (v.am.laughBuf) v.sample(v.am.laughBuf, { vol: 0.8, wet: 0.25 });
+  },
   /** Ringrichter zählt: Hand schlägt auf die Matte + kurzer Ton (o.n = Zahl, wird höher) */
   count(v, o = {}) {
     const n = o.n ?? 1;
@@ -191,4 +195,4 @@ export const SOUNDS = {
 };
 
 /** Sounds, deren Tonhöhe nicht zufällig schwanken soll (Melodien, Glocke) */
-export const FIXED_PITCH = new Set(['royal', 'win', 'lose', 'confirm', 'bell', 'count', 'alarm']);
+export const FIXED_PITCH = new Set(['royal', 'win', 'lose', 'confirm', 'bell', 'count', 'alarm', 'laugh']);

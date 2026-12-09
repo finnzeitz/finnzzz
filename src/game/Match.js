@@ -169,6 +169,7 @@ export class Match {
     this.state = 'over';
     this.game.input.enabled = false;
     this.game.audio.play(winner === this.p1 ? 'win' : 'lose');
+    if (winner === this.p2) setTimeout(() => this.game.audio.play('laugh'), 700);   // Gegner lacht fies, wenn du verlierst
     this.game.onMatchOver({ winner, playerWon: winner === this.p1, draw: !winner, method, scoreText, match: this });
   }
 
