@@ -9,6 +9,7 @@ const PUNCH_HEAVY_URL = new URL('../assets/audio/schlag-hart.mp3', import.meta.u
 const TENSION_URL = new URL('../assets/audio/spannung.mp3', import.meta.url).href;
 const FALL_URL = new URL('../assets/audio/koerperfall.mp3', import.meta.url).href;
 const LAUGH_URL = new URL('../assets/audio/lachen.mp3', import.meta.url).href;
+const CRASH_URL = new URL('../assets/audio/crash.mp3', import.meta.url).href;
 const STADIUM_URL = new URL('../assets/audio/stadion.mp3', import.meta.url).href;
 
 /**
@@ -236,7 +237,7 @@ export class AudioManager {
 
   /** Glocke, Kampfmusik, Stadion-Publikum und Schlaggeräusche laden; fehlt eine, bleibt der Synth-Klang */
   async _loadFiles() {
-    const [bell, fight, stadium, punch, punchHeavy, tension, fall, laugh] = await Promise.allSettled([BELL_URL, FIGHT_MUSIC_URL, STADIUM_URL, PUNCH_URL, PUNCH_HEAVY_URL, TENSION_URL, FALL_URL, LAUGH_URL].map((u) => this._decode(u)));
+    const [bell, fight, stadium, punch, punchHeavy, tension, fall, laugh, crash] = await Promise.allSettled([BELL_URL, FIGHT_MUSIC_URL, STADIUM_URL, PUNCH_URL, PUNCH_HEAVY_URL, TENSION_URL, FALL_URL, LAUGH_URL, CRASH_URL].map((u) => this._decode(u)));
     if (punch.status === 'fulfilled') this.punchBuf = punch.value; else console.warn('Schlag-Sound nicht geladen, nutze Synth', punch.reason);
     if (punchHeavy.status === 'fulfilled') this.punchHeavyBuf = punchHeavy.value; else console.warn('Harter Schlag nicht geladen, nutze Synth', punchHeavy.reason);
     if (bell.status === 'fulfilled') this.bellBuf = bell.value; else console.warn('Glocke nicht geladen, nutze Synth', bell.reason);
@@ -244,6 +245,7 @@ export class AudioManager {
     if (tension.status === 'fulfilled') this.music?.setSample('tension', tension.value); else console.warn('Spannungsmusik nicht geladen, letzte Runde nutzt die Kampfmusik', tension.reason);
     if (fall.status === 'fulfilled') this.fallBuf = fall.value; else console.warn('Körperfall nicht geladen, nutze Synth', fall.reason);
     if (laugh.status === 'fulfilled') this.laughBuf = laugh.value; else console.warn('Lachen nicht geladen', laugh.reason);
+    if (crash.status === 'fulfilled') this.crashBuf = crash.value; else console.warn('Crash-Sound nicht geladen', crash.reason);
     if (stadium.status === 'fulfilled') this._startStadium(stadium.value); else console.warn('Stadion-Sound nicht geladen', stadium.reason);
   }
 
