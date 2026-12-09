@@ -105,6 +105,11 @@ export const SOUNDS = {
   },
   /** Ringglocke: metallische Obertöne, langer Ausklang (o.times) */
   bell(v, o = {}) {
+    const buf = v.am.bellBuf;
+    if (buf) {   // echte Aufnahme (src/assets/audio/glocke.mp3), bei times > 1 mehrfach
+      for (let i = 0; i < (o.times ?? 1); i++) v.sample(buf, { delay: i * 0.6, vol: 0.85 });
+      return;
+    }
     const f = 760;
     for (let i = 0; i < (o.times ?? 1); i++) {
       const t = i * 0.34;
