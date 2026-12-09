@@ -126,6 +126,7 @@ export const SOUNDS = {
   /** Publikum jubelt auf (o.amount 0..1) */
   cheer(v, o = {}) {
     const a = Math.min(1, o.amount ?? 0.5);
+    if (v.cheerSample(a)) return;   // echte Aufnahme, sonst Synth unten
     v.noise({ dur: 0.6 + a * 1.4, vol: 0.12 + a * 0.22, freq: 900, type: 'bandpass', q: 0.5, attack: 0.12, wet: 0.6, bus: 'crowd' });
     v.noise({ dur: 0.5 + a, vol: 0.06 + a * 0.1, freq: 2200, type: 'bandpass', q: 0.8, attack: 0.08, wet: 0.6, bus: 'crowd' });
     for (let i = 0; i < Math.round(a * 7); i++) {
