@@ -103,6 +103,10 @@ export const SOUNDS = {
     SOUNDS.hitHead(v, { heavy: true, combo: 3 });
     v.tone({ f0: 95, f1: 28, dur: 0.7, vol: 0.95, drive: true, wet: 0.7 });
     v.noise({ dur: 0.9, vol: 0.4, freq: 1800, type: 'lowpass', sweepTo: 120, wet: 0.8 });
+    if (v.am.fallBuf) {   // schwerer Körperfall (koerperfall.mp3) statt Synth-Aufprall
+      v.sample(v.am.fallBuf, { vol: 0.9, delay: 0.3, wet: 0.3 });
+      return;
+    }
     v.noise({ dur: 0.45, vol: 0.45, freq: 420, type: 'lowpass', delay: 0.35, wet: 0.4 });          // Aufprall auf dem Ring
     v.noise({ dur: 0.25, vol: 0.18, freq: 2500, type: 'bandpass', q: 3, delay: 0.38, wet: 0.3 });   // Ringboden scheppert
   },
