@@ -25,9 +25,10 @@ export class GameAudio {
     const st = m.state;
 
     // Musik
-    a.playMusic(st === 'menu' ? 'menu' : 'fight');
+    const last = m.round >= ROUNDS;
+    // letzte Runde: düstere Spannungsmusik (spannung.mp3), sonst Kampfmusik; fehlt die Datei, bleibt die Kampfmusik
+    a.playMusic(st === 'menu' ? 'menu' : last && st !== 'over' ? 'tension' : 'fight');
     if (st !== 'menu') {
-      const last = m.round >= ROUNDS;
       a.setMusicIntensity(last ? 1 : GAME_AUDIO.intensity[Math.min(m.round, ROUNDS) - 1] ?? 0.5);
     }
     const d = g.paused ? GAME_AUDIO.duck.paused : st === 'finisher' || st === 'ko' ? GAME_AUDIO.duck.finisher : st === 'over' ? GAME_AUDIO.duck.over : GAME_AUDIO.duck.normal;
